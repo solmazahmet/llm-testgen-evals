@@ -1,0 +1,100 @@
+# Tests for the tests. Each case replays a known-bad output and expects the
+# matching check to fail (not-javascript). If a check stops catching its
+# problem, this run goes red. Run with: npm run eval:selftest
+
+description: Checks self-test - known-bad outputs must be caught
+
+prompts:
+  - id: file://prompts/generate-tests.txt
+    label: generate-tests-v1
+
+providers:
+  - id: file://providers/fixture-provider.js
+    label: recorded-outputs
+
+defaultTest:
+  options:
+    # Lists in vars are data, not a matrix of runs
+    disableVarExpansion: true
+
+# Every bad output is for the card payment story.
+x-card-payment: &card_payment
+  story_id: card-payment
+  story: As a customer I want to pay for my order by card, so that the order is confirmed right away.
+  acceptance_criteria:
+    - id: AC1
+      text: A valid card that does not need 3-D Secure is charged, the API returns 201 with payment_id and the order status becomes PAID.
+    - id: AC2
+      text: If the bank requires 3-D Secure the API returns 202 with redirect_url. After a successful challenge the order status becomes PAID.
+    - id: AC3
+      text: A repeated request with the same Idempotency-Key within 24 hours returns the original response and the card is not charged again.
+    - id: AC4
+      text: A declined card returns 402 with error code CARD_DECLINED and the order stays PENDING.
+    - id: AC5
+      text: The amount must equal the order total. A different amount returns 422 AMOUNT_MISMATCH.
+  allowed_endpoints:
+    - POST /api/orders/{orderId}/payments
+    - GET /api/payments/{paymentId}
+    - POST /api/payments/{paymentId}/3ds/complete
+    - GET /api/orders/{orderId}
+
+tests:
+  - description: Output with prose around the JSON is rejected
+    vars: { <<: *card_payment, fixture: bad/broken-json }
+    assert:
+      - type: not-javascript
+        value: file://checks/test-case-checks.js:matchesSchema
+
+  - description: Missing idempotency tests are caught
+    vars: { <<: *card_payment, fixture: bad/missing-coverage }
+    assert:
+      - type: not-javascript
+        value: file://checks/test-case-checks.js:coversAllCriteria
+      - type: javascript
+        value: file://checks/test-case-checks.js:matchesSchema
+
+  - description: Endpoints that are not in the spec are caught
+    vars: { <<: *card_payment, fixture: bad/invented-endpoint }
+    assert:
+      - type: not-javascript
+        value: file://checks/test-case-checks.js:noInventedEndpoints
+      - type: javascript
+        value: file://checks/test-case-checks.js:coversAllCriteria
+
+  - description: Happy-path-only output is caught
+    vars: { <<: *card_payment, fixture: bad/happy-path-only }
+    assert:
+      - type: not-javascript
+        value: file://checks/test-case-checks.js:hasNegativeAndEdge
+
+  - description: Vague expected results are caught
+    vars: { <<: *card_payment, fixture: bad/vague-expected }
+    assert:
+      - type: not-javascript
+        value: file://checks/test-case-checks.js:expectedIsCheckable
+
+  - description: Made-up acceptance criteria are caught
+    vars: { <<: *card_payment, fixture: bad/unknown-criteria }
+    assert:
+      - type: not-javascript
+        value: file://checks/test-case-checks.js:onlyKnownCriteria
+      - type: javascript
+        value: file://checks/test-case-checks.js:coversAllCriteria
+
+  - description: A good output passes every check
+    vars: { <<: *card_payment, fixture: good/card-payment }
+    assert:
+      - type: javascript
+        value: file://checks/test-case-checks.js:matchesSchema
+      - type: javascript
+        value: file://checks/test-case-checks.js:coversAllCriteria
+      - type: javascript
+        value: file://checks/test-case-checks.js:onlyKnownCriteria
+      - type: javascript
+        value: file://checks/test-case-checks.js:noInventedEndpoints
+      - type: javascript
+        value: file://checks/test-case-checks.js:hasNegativeAndEdge
+      - type: javascript
+        value: file://checks/test-case-checks.js:expectedIsCheckable
+      - type: javascript
+        value: file://checks/test-case-checks.js:noDuplicateTitles

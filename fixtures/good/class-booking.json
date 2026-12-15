@@ -1,0 +1,58 @@
+{
+  "test_cases": [
+    {
+      "id": "TC1",
+      "title": "Book a class with free spots",
+      "type": "positive",
+      "preconditions": ["Class cls_400 starts tomorrow 18:00, capacity 20, 5 spots left", "Member mem_1 has no other bookings"],
+      "steps": ["As mem_1 send POST /api/classes/cls_400/bookings", "Send GET /api/classes/cls_400"],
+      "expected": "Returns 201 with a booking_id. available_spots is 4.",
+      "covers": ["AC1"]
+    },
+    {
+      "id": "TC2",
+      "title": "Full class puts member on the waitlist",
+      "type": "positive",
+      "preconditions": ["Class cls_401 has 0 spots left and 2 members on the waitlist"],
+      "steps": ["As mem_2 send POST /api/classes/cls_401/bookings", "Send GET /api/classes/cls_401/waitlist"],
+      "expected": "Returns 202 with waitlist_position 3. mem_2 is third on the waitlist.",
+      "covers": ["AC2"]
+    },
+    {
+      "id": "TC3",
+      "title": "Early cancellation books the first waitlisted member",
+      "type": "edge",
+      "preconditions": ["Class cls_402 is full and starts in 3 hours", "mem_3 holds booking bk_10, mem_4 is first on the waitlist"],
+      "steps": ["As mem_3 send DELETE /api/bookings/bk_10", "Send GET /api/classes/cls_402/waitlist", "Send GET /api/classes/cls_402"],
+      "expected": "Cancellation returns 200. mem_4 is no longer on the waitlist and holds a booking. available_spots stays 0.",
+      "covers": ["AC3"]
+    },
+    {
+      "id": "TC4",
+      "title": "Late cancellation is refused",
+      "type": "negative",
+      "preconditions": ["mem_5 holds booking bk_11 for a class that starts in 90 minutes"],
+      "steps": ["As mem_5 send DELETE /api/bookings/bk_11"],
+      "expected": "Returns 409 with error code LATE_CANCELLATION. The booking still exists.",
+      "covers": ["AC4"]
+    },
+    {
+      "id": "TC5",
+      "title": "Overlapping booking is refused",
+      "type": "negative",
+      "preconditions": ["mem_6 is booked on cls_403, Monday 18:00-19:00", "cls_404 runs Monday 18:30-19:30 with free spots"],
+      "steps": ["As mem_6 send POST /api/classes/cls_404/bookings"],
+      "expected": "Returns 409 with error code BOOKING_OVERLAP. available_spots of cls_404 does not change.",
+      "covers": ["AC5"]
+    },
+    {
+      "id": "TC6",
+      "title": "Cancellation exactly 2 hours before start is allowed",
+      "type": "edge",
+      "preconditions": ["mem_7 holds booking bk_12 for a class that starts in exactly 2 hours"],
+      "steps": ["As mem_7 send DELETE /api/bookings/bk_12"],
+      "expected": "Returns 200 and the spot is freed.",
+      "covers": ["AC3", "AC4"]
+    }
+  ]
+}

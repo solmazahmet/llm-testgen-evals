@@ -1,0 +1,9 @@
+{
+  "test_cases": [
+    {"id": "TC1", "title": "Pay with a card that needs no 3-D Secure", "type": "positive", "preconditions": ["Order ord_1001 total 250.00 TRY"], "steps": ["Send POST /api/orders/ord_1001/payments with amount 250.00"], "expected": "Payment works correctly.", "covers": ["AC1"]},
+    {"id": "TC2", "title": "3-D Secure challenge completes", "type": "positive", "preconditions": ["3-D Secure test card"], "steps": ["Send POST /api/orders/ord_1002/payments", "Send POST /api/payments/pay_2/3ds/complete with result SUCCESS"], "expected": "First call returns 202 with redirect_url, then order is PAID.", "covers": ["AC2"]},
+    {"id": "TC3", "title": "Repeated Idempotency-Key", "type": "edge", "preconditions": ["Order ord_1003"], "steps": ["Send POST /api/orders/ord_1003/payments twice with Idempotency-Key k-1"], "expected": "The system behaves as expected.", "covers": ["AC3"]},
+    {"id": "TC4", "title": "Declined card", "type": "negative", "preconditions": ["Declined test card"], "steps": ["Send POST /api/orders/ord_1004/payments"], "expected": "Returns 402 CARD_DECLINED, order stays PENDING.", "covers": ["AC4"]},
+    {"id": "TC5", "title": "Amount mismatch", "type": "negative", "preconditions": ["Order ord_1005 total 300.00"], "steps": ["Send POST /api/orders/ord_1005/payments with amount 299.99"], "expected": "Returns 422 AMOUNT_MISMATCH.", "covers": ["AC5"]}
+  ]
+}

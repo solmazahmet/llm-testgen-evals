@@ -1,0 +1,49 @@
+{
+  "test_cases": [
+    {
+      "id": "TC1",
+      "title": "Full refund within 30 days",
+      "type": "positive",
+      "preconditions": ["Payment pay_300 captured 500.00 TRY 5 days ago"],
+      "steps": ["Send POST /api/payments/pay_300/refunds with amount 500.00", "Send GET /api/payments/pay_300"],
+      "expected": "Returns 200. Payment status is REFUNDED.",
+      "covers": ["AC1"]
+    },
+    {
+      "id": "TC2",
+      "title": "Two partial refunds up to the captured amount",
+      "type": "positive",
+      "preconditions": ["Payment pay_301 captured 200.00 TRY yesterday"],
+      "steps": ["Send POST /api/payments/pay_301/refunds with amount 120.00", "Send POST /api/payments/pay_301/refunds with amount 80.00", "Send GET /api/payments/pay_301/refunds"],
+      "expected": "Both calls return 200. Refund list totals 200.00.",
+      "covers": ["AC2"]
+    },
+    {
+      "id": "TC3",
+      "title": "Partial refund over the remaining amount is rejected",
+      "type": "negative",
+      "preconditions": ["Payment pay_302 captured 200.00 TRY, 150.00 already refunded"],
+      "steps": ["Send POST /api/payments/pay_302/refunds with amount 50.01"],
+      "expected": "Returns 422 with error code REFUND_EXCEEDS_CAPTURE. Refunded total stays 150.00.",
+      "covers": ["AC2"]
+    },
+    {
+      "id": "TC4",
+      "title": "Refund on day 31 is refused",
+      "type": "edge",
+      "preconditions": ["Payment pay_303 captured exactly 31 days ago"],
+      "steps": ["Send POST /api/payments/pay_303/refunds with amount 10.00"],
+      "expected": "Returns 403 with error code REFUND_WINDOW_CLOSED.",
+      "covers": ["AC3"]
+    },
+    {
+      "id": "TC5",
+      "title": "Refund on an uncaptured payment",
+      "type": "negative",
+      "preconditions": ["Payment pay_304 is authorized but not captured"],
+      "steps": ["Send POST /api/payments/pay_304/refunds with amount 10.00"],
+      "expected": "Returns 409 with error code PAYMENT_NOT_CAPTURED.",
+      "covers": ["AC4"]
+    }
+  ]
+}

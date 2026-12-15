@@ -1,0 +1,40 @@
+{
+  "test_cases": [
+    {
+      "id": "TC1",
+      "title": "Captured event marks the order paid",
+      "type": "positive",
+      "preconditions": ["Order ord_600 is PENDING", "Event evt_1 of type payment.captured for ord_600 is signed with the test secret"],
+      "steps": ["Send POST /api/webhooks/payments with evt_1", "Send GET /api/orders/ord_600"],
+      "expected": "Returns 200. Order status is PAID.",
+      "covers": ["AC1"]
+    },
+    {
+      "id": "TC2",
+      "title": "Duplicate event changes nothing",
+      "type": "edge",
+      "preconditions": ["evt_1 was already processed and ord_600 is PAID"],
+      "steps": ["Send POST /api/webhooks/payments with evt_1 again", "Send GET /api/webhooks/events/evt_1", "Send GET /api/orders/ord_600"],
+      "expected": "Returns 200. The event shows processed_count 1 and the order updated_at is unchanged.",
+      "covers": ["AC2"]
+    },
+    {
+      "id": "TC3",
+      "title": "Bad signature is rejected and not stored",
+      "type": "negative",
+      "preconditions": ["Event evt_2 is signed with a wrong secret"],
+      "steps": ["Send POST /api/webhooks/payments with evt_2", "Send GET /api/webhooks/events/evt_2"],
+      "expected": "Webhook call returns 401. Event lookup returns 404.",
+      "covers": ["AC3"]
+    },
+    {
+      "id": "TC4",
+      "title": "Refund before capture is applied after capture arrives",
+      "type": "edge",
+      "preconditions": ["Order ord_601 is PENDING", "evt_4 is payment.refunded and evt_3 is payment.captured for ord_601"],
+      "steps": ["Send POST /api/webhooks/payments with evt_4", "Send GET /api/orders/ord_601", "Send POST /api/webhooks/payments with evt_3", "Send GET /api/orders/ord_601"],
+      "expected": "After evt_4 the order is still PENDING. After evt_3 the order status is REFUNDED.",
+      "covers": ["AC4"]
+    }
+  ]
+}

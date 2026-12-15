@@ -1,0 +1,5 @@
+Sure! Here are the test cases for the card payment story:
+
+{"test_cases":[{"id":"TC1","title":"Pay with a valid card","type":"positive","preconditions":["Order ord_1001"],"steps":["Send POST /api/orders/ord_1001/payments"],"expected":"Returns 201","covers":["AC1"]},]}
+
+Let me know if you need more!

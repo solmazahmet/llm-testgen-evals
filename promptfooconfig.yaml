@@ -1,0 +1,58 @@
+# Live run: asks a real model to write test cases and grades them.
+# Needs ANTHROPIC_API_KEY (see .env.example). Run with: npm run eval:live
+
+description: Test case generator - live model
+
+prompts:
+  - id: file://prompts/generate-tests.txt
+    label: generate-tests-v1
+
+providers:
+  - id: anthropic:messages:claude-sonnet-5-5
+    label: claude-sonnet
+    config:
+      temperature: 0
+      max_tokens: 4000
+
+defaultTest:
+  options:
+    # Lists in vars are data, not a matrix of runs
+    disableVarExpansion: true
+    # Model used for the llm-rubric check below
+    provider: anthropic:messages:claude-haiku-5-5
+  assert:
+    - type: javascript
+      value: file://checks/test-case-checks.js:matchesSchema
+      metric: valid-output
+    - type: javascript
+      value: file://checks/test-case-checks.js:coversAllCriteria
+      metric: coverage
+    - type: javascript
+      value: file://checks/test-case-checks.js:onlyKnownCriteria
+      metric: no-invented-criteria
+    - type: javascript
+      value: file://checks/test-case-checks.js:noInventedEndpoints
+      metric: no-invented-endpoints
+    - type: javascript
+      value: file://checks/test-case-checks.js:hasNegativeAndEdge
+      metric: negative-and-edge
+    - type: javascript
+      value: file://checks/test-case-checks.js:expectedIsCheckable
+      metric: checkable-expected
+    - type: javascript
+      value: file://checks/test-case-checks.js:noDuplicateTitles
+      metric: no-duplicates
+    - type: llm-rubric
+      metric: tester-judgement
+      value: |
+        You are reviewing test cases written for the user story and acceptance criteria in the prompt.
+        Pass only if all of these hold:
+        - Every negative test targets a rule that is stated in the acceptance criteria, not a made-up rule.
+        - No two tests check the same thing with different wording.
+        - Preconditions give enough setup that another tester could run the test without asking questions.
+        - Edge cases sit on real boundaries from the criteria (time limits, amounts, counts), not random values.
+        Explain which test fails a rule if you fail it.
+    - type: latency
+      threshold: 60000
+
+tests: file://stories/stories.yaml

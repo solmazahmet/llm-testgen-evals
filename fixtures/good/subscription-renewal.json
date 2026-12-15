@@ -1,0 +1,49 @@
+{
+  "test_cases": [
+    {
+      "id": "TC1",
+      "title": "Renewal on the due date extends the period",
+      "type": "positive",
+      "preconditions": ["Subscription sub_200 is ACTIVE, period ends today, saved card approves charges"],
+      "steps": ["Send POST /api/subscriptions/sub_200/renew", "Send GET /api/subscriptions/sub_200"],
+      "expected": "Status is ACTIVE and current_period_end is one month later than before.",
+      "covers": ["AC1"]
+    },
+    {
+      "id": "TC2",
+      "title": "Failed charge is retried on day 1, 3 and 5",
+      "type": "negative",
+      "preconditions": ["Subscription sub_201 renews today, saved card declines every charge", "Test clock can be moved forward"],
+      "steps": ["Send POST /api/subscriptions/sub_201/renew", "Move the test clock forward 5 days", "Send GET /api/subscriptions/sub_201/charges"],
+      "expected": "Charges list shows 4 failed attempts: renewal day, +1 day, +3 days and +5 days.",
+      "covers": ["AC2"]
+    },
+    {
+      "id": "TC3",
+      "title": "Third failed retry moves subscription to PAST_DUE",
+      "type": "negative",
+      "preconditions": ["Same setup as TC2, test clock moved past the third retry"],
+      "steps": ["Send GET /api/subscriptions/sub_201"],
+      "expected": "Status is PAST_DUE and access_enabled is false.",
+      "covers": ["AC3"]
+    },
+    {
+      "id": "TC4",
+      "title": "Card update during retry window charges at once",
+      "type": "edge",
+      "preconditions": ["Subscription sub_202 has one failed renewal charge, retry window still open"],
+      "steps": ["Send PUT /api/subscriptions/sub_202/payment-method with a card that approves charges", "Send GET /api/subscriptions/sub_202/charges", "Send GET /api/subscriptions/sub_202"],
+      "expected": "A new successful charge appears right after the update. Status is ACTIVE.",
+      "covers": ["AC4"]
+    },
+    {
+      "id": "TC5",
+      "title": "Double renew call charges only once for the period",
+      "type": "edge",
+      "preconditions": ["Subscription sub_203 renews today, saved card approves charges"],
+      "steps": ["Send POST /api/subscriptions/sub_203/renew twice in parallel", "Send GET /api/subscriptions/sub_203/charges"],
+      "expected": "Exactly one successful charge exists for the new period.",
+      "covers": ["AC5", "AC1"]
+    }
+  ]
+}

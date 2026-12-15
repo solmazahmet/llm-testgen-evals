@@ -1,0 +1,18 @@
+{
+  "name": "llm-testgen-evals",
+  "version": "0.1.0",
+  "description": "Evals for an LLM that writes test cases from user stories",
+  "scripts": {
+    "eval:ci": "promptfoo eval -c promptfooconfig.ci.yaml --no-cache --no-progress-bar -o results/ci-results.json",
+    "eval:selftest": "promptfoo eval -c promptfooconfig.selftest.yaml --no-cache --no-progress-bar -o results/selftest-results.json",
+    "eval:live": "promptfoo eval -c promptfooconfig.yaml --env-file .env -o results/live-results.json -o results/live-report.html",
+    "test": "npm run eval:selftest && npm run eval:ci",
+    "view": "promptfoo view"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "promptfoo": "^0.128.0"
+  },
+  "private": true
+}

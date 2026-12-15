@@ -1,0 +1,43 @@
+# CI run: same stories and deterministic checks, but replays one reviewed
+# reference output per story from fixtures/good instead of calling a model.
+# No API key needed.
+# Run with: npm run eval:ci
+
+description: Test case generator - recorded outputs
+
+prompts:
+  - id: file://prompts/generate-tests.txt
+    label: generate-tests-v1
+
+providers:
+  - id: file://providers/fixture-provider.js
+    label: recorded-outputs
+
+defaultTest:
+  options:
+    # Lists in vars are data, not a matrix of runs
+    disableVarExpansion: true
+  assert:
+    - type: javascript
+      value: file://checks/test-case-checks.js:matchesSchema
+      metric: valid-output
+    - type: javascript
+      value: file://checks/test-case-checks.js:coversAllCriteria
+      metric: coverage
+    - type: javascript
+      value: file://checks/test-case-checks.js:onlyKnownCriteria
+      metric: no-invented-criteria
+    - type: javascript
+      value: file://checks/test-case-checks.js:noInventedEndpoints
+      metric: no-invented-endpoints
+    - type: javascript
+      value: file://checks/test-case-checks.js:hasNegativeAndEdge
+      metric: negative-and-edge
+    - type: javascript
+      value: file://checks/test-case-checks.js:expectedIsCheckable
+      metric: checkable-expected
+    - type: javascript
+      value: file://checks/test-case-checks.js:noDuplicateTitles
+      metric: no-duplicates
+
+tests: file://stories/stories.yaml
