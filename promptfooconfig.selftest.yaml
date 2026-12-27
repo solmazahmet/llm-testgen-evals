@@ -81,6 +81,14 @@ tests:
       - type: javascript
         value: file://checks/test-case-checks.js:coversAllCriteria
 
+  - description: Two tests with the same title are caught
+    vars: { <<: *card_payment, fixture: bad/duplicate-titles }
+    assert:
+      - type: not-javascript
+        value: file://checks/test-case-checks.js:noDuplicateTitles
+      - type: javascript
+        value: file://checks/test-case-checks.js:coversAllCriteria
+
   - description: A good output passes every check
     vars: { <<: *card_payment, fixture: good/card-payment }
     assert:
