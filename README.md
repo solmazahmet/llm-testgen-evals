@@ -22,7 +22,7 @@ On live runs a second model also reviews each set against a rubric: negative tes
 
 ## Three runs
 
-- `npm run eval:selftest` tests the checks themselves. Six known-bad outputs sit in `fixtures/bad/` and each one has to be caught by the right check, while a good output has to pass all of them. If I break a check, this run goes red.
+- `npm run eval:selftest` tests the checks themselves. Seven known-bad outputs sit in `fixtures/bad/`, one per check, and each one has to be caught by the right check, while a good output has to pass all of them. If I break a check, this run goes red.
 - `npm run eval:ci` replays one reviewed reference output per story from `fixtures/good/` through every check. No API key needed, so it runs on every pull request.
 - `npm run eval:live` asks the model (Claude, through the Anthropic API) to write the tests and runs every check plus the rubric. Needs `ANTHROPIC_API_KEY`.
 
@@ -40,7 +40,7 @@ npm run view          # browse results in the promptfoo UI
 
 ## Current results
 
-- Self-test: 7/7. All six bad outputs are caught by the check they target, and the good output passes all seven checks.
+- Self-test: 8/8. All seven bad outputs are caught by the check they target, and the good output passes all seven checks.
 - Reference outputs: 6/6 stories pass all seven checks.
 - Breaking one reference output on purpose (dropping the idempotency tests) fails the run with exit code 100.
 
@@ -54,6 +54,7 @@ What the self-test catches, with the reason the check reports:
 | only positive tests | negative-and-edge | No negative or edge tests, only: positive |
 | "Payment works correctly" | checkable-expected | Vague expected result or no steps in: TC1, TC3 |
 | covers AC7, which does not exist | no-invented-criteria | Covers criteria that do not exist: AC7 |
+| "Declined card" twice | no-duplicates | Duplicate titles: declined card |
 
 ## Layout
 
